@@ -3,42 +3,24 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Media;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class UserCollectionController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, User $user): JsonResponse
     {
-        $user = $this->resolveUser($request);
-
-        if (! $user) {
-            return response()->json(['message' => 'Unauthenticated.'], 401);
-        }
-
-        $items = $user->media()->get();
-
         return response()->json([
-            'data' => $items,
+            'data' => $user->media()->get(),
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, User $user, Media $media): JsonResponse
     {
-        $user = $this->resolveUser($request);
-
-        if (! $user) {
-            return response()->json(['message' => 'Unauthenticated.'], 401);
-        }
-
-        $validated = $request->validate([
-            'media_id' => ['required', 'integer', 'exists:media,id'],
-        ]);
-
-        $mediaId = (int) $validated['media_id'];
-
         $alreadyInCollection = $user->media()
-            ->where('media.id', $mediaId)
+            ->where('media.id', $media->id)
             ->exists();
 
         if ($alreadyInCollection) {
@@ -50,23 +32,17 @@ class UserCollectionController extends Controller
             ], 409);
         }
 
-        $user->media()->attach($mediaId);
+        $user->media()->attach($media->id);
 
         return response()->json([
             'message' => 'Media added to collection.',
-            'media_id' => $mediaId,
+            'media_id' => $media->id,
         ], 201);
     }
 
-    public function destroy(Request $request, int $mediaId): JsonResponse
+    public function destroy(Request $request, User $user, Media $media): JsonResponse
     {
-        $user = $this->resolveUser($request);
-
-        if (! $user) {
-            return response()->json(['message' => 'Unauthenticated.'], 401);
-        }
-
-        $detached = $user->media()->detach($mediaId);
+        $detached = $user->media()->detach($media->id);
 
         if ($detached === 0) {
             return response()->json([
@@ -77,10 +53,5 @@ class UserCollectionController extends Controller
         return response()->json([
             'message' => 'Media removed from collection.',
         ]);
-    }
-
-    private function resolveUser(Request $request)
-    {
-        return $request->attributes->get('auth_user') ?? $request->user();
     }
 }
