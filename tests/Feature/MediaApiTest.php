@@ -34,6 +34,39 @@ class MediaApiTest extends TestCase
             ->assertJsonValidationErrors(['title']);
     }
 
+    public function test_media_titles_are_unique_ignoring_case_and_surrounding_whitespace(): void
+    {
+        $creator = User::factory()->create();
+        $creator->forceFill(['role' => 'creator'])->save();
+        $token = app(\App\Services\JwtService::class)->issue($creator);
+        $payload = [
+            'title' => 'Test Anime',
+            'category' => 'Anime',
+            'genres' => ['Action'],
+        ];
+
+        $this->withToken($token)
+            ->postJson('/api/creator/media', $payload)
+            ->assertCreated();
+
+        $media = Media::where('title', 'Test Anime')->firstOrFail();
+
+        $this->withToken($token)
+            ->postJson('/api/creator/media', [...$payload, 'title' => ' test anime '])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['title']);
+
+        $this->withToken($token)
+            ->patchJson("/api/creator/media/{$media->getKey()}", ['title' => ' test anime '])
+            ->assertOk();
+
+        $otherMedia = Media::factory()->create(['title' => 'Another Anime']);
+        $this->withToken($token)
+            ->patchJson("/api/creator/media/{$otherMedia->getKey()}", ['title' => 'TEST ANIME'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['title']);
+    }
+
     public function test_collection_attach_and_duplicate_conflict(): void
     {
         $user = User::factory()->create();

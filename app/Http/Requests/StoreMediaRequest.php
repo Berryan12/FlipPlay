@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Media;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,7 +17,16 @@ class StoreMediaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'max:180', 'unique:media,title'],
+            'title' => [
+                'required',
+                'string',
+                'max:180',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (\is_string($value) && Media::query()->matchingTitle($value)->exists()) {
+                        $fail('This media '.$attribute.' already exists.');
+                    }
+                },
+            ],
             'category' => ['required', Rule::in(['Anime', 'Manga', 'Light Novel', 'J-Drama', 'Movie'])],
             'genres' => ['required', 'array', 'min:1'],
             'genres.*' => ['string', 'max:60'],
@@ -34,7 +45,6 @@ class StoreMediaRequest extends FormRequest
     {
         return [
             'title.required' => 'Media title is required.',
-            'title.unique' => 'This media title already exists.',
             'category.in' => 'Choose a supported media category.',
             'genres.required' => 'At least one genre is required.',
         ];

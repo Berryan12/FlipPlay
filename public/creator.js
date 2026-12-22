@@ -117,7 +117,10 @@ $("media-form").addEventListener("submit", async (event) => {
     notice(id ? "Media updated." : "Media published.");
     resetForm();
     await loadStudio();
-  } catch (error) { notice(error.message, true); }
+ } catch (error) {
+  console.error("Publish error:", error);
+  notice(error.message || "Failed to publish media.", true);
+}
   finally { if (submitButton) { submitButton.disabled = false; submitButton.textContent = "Save media"; } }
 });
 

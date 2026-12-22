@@ -45,4 +45,9 @@ class Media extends Model
             $q->where('category', $category)
         );
     }
+
+    public function scopeMatchingTitle(Builder $query, string $title): Builder
+    {
+        return $query->whereRaw('LOWER(TRIM(title)) = LOWER(?)', [trim($title)]);
+    }
 }

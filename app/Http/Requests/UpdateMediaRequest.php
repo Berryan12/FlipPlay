@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Media;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -17,7 +19,26 @@ class UpdateMediaRequest extends FormRequest
         $mediaId = $this->route('media')?->id;
 
         return [
-            'title' => ['sometimes', 'required', 'string', 'max:180', Rule::unique('media', 'title')->ignore($mediaId)],
+            'title' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:180',
+                function (string $attribute, mixed $value, Closure $fail) use ($mediaId): void {
+                    if (!\is_string($value)) {
+                        return;
+                    }
+
+                    $query = Media::query()->matchingTitle($value);
+                    if ($mediaId) {
+                        $query->where('id', '<>', $mediaId);
+                    }
+
+                    if ($query->exists()) {
+                        $fail('This media '.$attribute.' already exists.');
+                    }
+                },
+            ],
             'category' => ['sometimes', 'required', Rule::in(['Anime', 'Manga', 'Light Novel', 'J-Drama', 'Movie'])],
             'genres' => ['sometimes', 'required', 'array', 'min:1'],
             'genres.*' => ['string', 'max:60'],
