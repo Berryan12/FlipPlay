@@ -3,55 +3,76 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreMediaRequest;
+use App\Http\Requests\UpdateMediaRequest;
+use App\Http\Resources\MediaResource;
 use App\Models\Media;
-use App\Models\User;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
-class UserCollectionController extends Controller
+class MediaController extends Controller
 {
-    public function index(Request $request, User $user): JsonResponse
+    public function index(Request $request)
     {
-        return response()->json([
-            'data' => $user->media()->get(),
-        ]);
+        $media = Media::query()
+            ->search($request->string('search')->toString())
+            ->category($request->string('category')->toString())
+            ->withCount('users')
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
+
+        return MediaResource::collection($media);
     }
 
-    public function store(Request $request, User $user, Media $media): JsonResponse
+    public function store(StoreMediaRequest $request)
     {
-        $alreadyInCollection = $user->media()
-            ->where('media.id', $media->id)
-            ->exists();
+        $data = $request->validated();
+        $upload = $data['file_path'] ?? null;
+        unset($data['file_path']);
 
-        if ($alreadyInCollection) {
-            return response()->json([
-                'message' => 'This media is already in your collection.',
-                'errors' => [
-                    'media_id' => ['This media is already in your collection.'],
-                ],
-            ], 409);
+        if ($upload) {
+            $data['file_path'] = $upload->store('media-covers', 'public');
         }
 
-        $user->media()->attach($media->id);
+        $media = Media::create($data);
 
-        return response()->json([
-            'message' => 'Media added to collection.',
-            'media_id' => $media->id,
-        ], 201);
+        return (new MediaResource($media->load('users')))
+            ->response()
+            ->setStatusCode(201);
     }
 
-    public function destroy(Request $request, User $user, Media $media): JsonResponse
+    public function show(Media $media)
     {
-        $detached = $user->media()->detach($media->id);
+        return new MediaResource($media->load('users'));
+    }
 
-        if ($detached === 0) {
-            return response()->json([
-                'message' => 'Media not found in your collection.',
-            ], 404);
+    public function update(UpdateMediaRequest $request, Media $media)
+    {
+        $data = $request->validated();
+        $upload = $data['file_path'] ?? null;
+        unset($data['file_path']);
+
+        if ($upload) {
+            if ($media->file_path) {
+                Storage::disk('public')->delete($media->file_path);
+            }
+            $data['file_path'] = $upload->store('media-covers', 'public');
         }
 
-        return response()->json([
-            'message' => 'Media removed from collection.',
-        ]);
+        $media->update($data);
+
+        return new MediaResource($media->fresh()->load('users'));
+    }
+
+    public function destroy(Media $media)
+    {
+        if ($media->file_path) {
+            Storage::disk('public')->delete($media->file_path);
+        }
+
+        $media->delete();
+
+        return response()->json(['message' => 'Media deleted successfully.']);
     }
 }
