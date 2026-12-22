@@ -3,9 +3,11 @@ const $ = (id) => document.getElementById(id);
 let token = localStorage.getItem("flipplay_token");
 
 function notice(message, error = false) {
-  $("notice").textContent = message;
-  $("notice").classList.remove("hidden");
-  $("notice").classList.toggle("border-red-500", error);
+  const element = $("notice");
+
+  element.textContent = message;
+  element.classList.remove("hidden", "error", "success");
+  element.classList.add(error ? "error" : "success");
 }
 
 async function api(path, options = {}) {
