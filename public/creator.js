@@ -119,7 +119,11 @@ $("media-form").addEventListener("submit", async (event) => {
     notice(id ? "Media updated." : "Media published.");
     resetForm();
     await loadStudio();
+<<<<<<< HEAD
+ } catch (error) {
+=======
   } catch (error) {
+>>>>>>> 1c767f9bf85aee1feb008b58b933a2b119583e8c
   console.error("Publish error:", error);
   notice(error.message || "Failed to publish media.", true);
 }
