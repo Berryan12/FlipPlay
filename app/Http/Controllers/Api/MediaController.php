@@ -3,92 +3,55 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreMediaRequest;
-use App\Http\Requests\UpdateMediaRequest;
-use App\Http\Resources\MediaResource;
 use App\Models\Media;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Database\QueryException;
 
-try {
-    // existing Media::create(...) / save logic
-} catch (QueryException $e) {
-    if (in_array($e->errorInfo[1] ?? null, [1062], true) || str_contains($e->getMessage(), '23505')) {
-        return response()->json([
-            'message' => 'A media item with this title already exists in this category.',
-            'errors' => [
-                'title' => ['A media item with this title already exists in this category.'],
-            ],
-        ], 422);
-    }
-
-    throw $e;
-}
-
-class MediaController extends Controller
+class UserCollectionController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, User $user): JsonResponse
     {
-        $media = Media::query()
-            ->search($request->string('search')->toString())
-            ->category($request->string('category')->toString())
-            ->withCount('users')
-            ->latest()
-            ->paginate(12)
-            ->withQueryString();
-
-        return MediaResource::collection($media);
+        return response()->json([
+            'data' => $user->media()->get(),
+        ]);
     }
 
-    public function store(StoreMediaRequest $request)
+    public function store(Request $request, User $user, Media $media): JsonResponse
     {
-        $data = $request->validated();
-        $upload = $data['file_path'] ?? null;
-        unset($data['file_path']);
+        $alreadyInCollection = $user->media()
+            ->where('media.id', $media->id)
+            ->exists();
 
-        if ($upload) {
-            $data['file_path'] = $upload->store('media-covers', 'public');
+        if ($alreadyInCollection) {
+            return response()->json([
+                'message' => 'This media is already in your collection.',
+                'errors' => [
+                    'media_id' => ['This media is already in your collection.'],
+                ],
+            ], 409);
         }
 
-        $media = Media::create($data);
+        $user->media()->attach($media->id);
 
-        return (new MediaResource($media->load('users')))
-            ->response()
-            ->setStatusCode(201);
+        return response()->json([
+            'message' => 'Media added to collection.',
+            'media_id' => $media->id,
+        ], 201);
     }
 
-    public function show(Media $media)
+    public function destroy(Request $request, User $user, Media $media): JsonResponse
     {
-        return new MediaResource($media->load('users'));
-    }
+        $detached = $user->media()->detach($media->id);
 
-    public function update(UpdateMediaRequest $request, Media $media)
-    {
-        $data = $request->validated();
-        $upload = $data['file_path'] ?? null;
-        unset($data['file_path']);
-
-        if ($upload) {
-            if ($media->file_path) {
-                Storage::disk('public')->delete($media->file_path);
-            }
-            $data['file_path'] = $upload->store('media-covers', 'public');
+        if ($detached === 0) {
+            return response()->json([
+                'message' => 'Media not found in your collection.',
+            ], 404);
         }
 
-        $media->update($data);
-
-        return new MediaResource($media->fresh()->load('users'));
-    }
-
-    public function destroy(Media $media)
-    {
-        if ($media->file_path) {
-            Storage::disk('public')->delete($media->file_path);
-        }
-
-        $media->delete();
-
-        return response()->json(['message' => 'Media deleted successfully.']);
+        return response()->json([
+            'message' => 'Media removed from collection.',
+        ]);
     }
 }
