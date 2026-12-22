@@ -9,6 +9,22 @@ use App\Http\Resources\MediaResource;
 use App\Models\Media;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\QueryException;
+
+try {
+    // existing Media::create(...) / save logic
+} catch (QueryException $e) {
+    if (in_array($e->errorInfo[1] ?? null, [1062], true) || str_contains($e->getMessage(), '23505')) {
+        return response()->json([
+            'message' => 'A media item with this title already exists in this category.',
+            'errors' => [
+                'title' => ['A media item with this title already exists in this category.'],
+            ],
+        ], 422);
+    }
+
+    throw $e;
+}
 
 class MediaController extends Controller
 {
