@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreMediaRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'title' => ['required', 'string', 'max:180', 'unique:media,title'],
+            'category' => ['required', Rule::in(['Anime', 'Manga', 'Light Novel', 'J-Drama', 'Movie'])],
+            'genres' => ['required', 'array', 'min:1'],
+            'genres.*' => ['string', 'max:60'],
+            'image' => ['nullable', 'url', 'max:2048'],
+            'file_path' => ['sometimes', 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'score' => ['nullable', 'numeric', 'between:0,10'],
+            'year' => ['nullable', 'integer', 'between:1900,2100'],
+            'status' => ['nullable', 'string', 'max:80'],
+            'origin' => ['nullable', 'string', 'max:80'],
+            'url' => ['nullable', 'url', 'max:2048'],
+            'source' => ['nullable', 'string', 'max:120'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'title.required' => 'Media title is required.',
+            'title.unique' => 'This media title already exists.',
+            'category.in' => 'Choose a supported media category.',
+            'genres.required' => 'At least one genre is required.',
+        ];
+    }
+}

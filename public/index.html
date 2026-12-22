@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlipPlay - The Vibe Grid</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="script.js" defer></script>
+  <script src="config.js"></script>
+  <script src="vibe.js" defer></script>
+</head>
+
+<body class="bg-zinc-950 text-white">
+  <header class="border-b border-zinc-800">
+    <nav class="mx-auto max-w-7xl px-5 py-4">
+      <div class="flex items-center justify-between">
+        <a href="#home" class="text-xl font-bold text-red-500">FlipPlay</a>
+
+        <button
+          id="menu-button"
+          type="button"
+          aria-controls="mobile-menu"
+          aria-expanded="false"
+          class="rounded-lg border border-zinc-700 px-3 py-2 text-sm sm:hidden"
+        >
+          Menu
+        </button>
+
+        <ul class="hidden items-center gap-6 text-sm text-zinc-300 sm:flex">
+          <li><a href="#home" class="hover:text-white">Home</a></li>
+          <li><a href="#vibe-grid" class="hover:text-white">The Vibe Grid</a></li>
+          <li><a href="#featured" class="hover:text-white">Featured</a></li>
+          <li><a href="#contact" class="hover:text-white">Contact</a></li>
+          <li><a href="api.html" class="hover:text-white">Kitsu Library</a></li>
+          <li><a href="creator.html" class="hover:text-white">Creator Studio</a></li>
+        </ul>
+      </div>
+
+      <ul id="mobile-menu" class="mt-4 hidden space-y-3 border-t border-zinc-800 pt-4 text-sm text-zinc-300 sm:hidden">
+        <li><a href="#home" class="block hover:text-white">Home</a></li>
+        <li><a href="#vibe-grid" class="block hover:text-white">The Vibe Grid</a></li>
+        <li><a href="#featured" class="block hover:text-white">Featured</a></li>
+        <li><a href="#contact" class="block hover:text-white">Contact</a></li>
+        <li><a href="api.html" class="block hover:text-white">Kitsu Library</a></li>
+        <li><a href="creator.html" class="block hover:text-white">Creator Studio</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section id="home" class="mx-auto max-w-7xl px-5 py-16 text-center sm:py-24">
+      <p class="mb-3 font-semibold tracking-[0.2em] text-red-500">WATCH • READ • DISCOVER</p>
+      <h1 class="text-4xl font-bold sm:text-6xl">Find your next <span class="text-red-500">vibe.</span></h1>
+      <p class="mx-auto mt-5 max-w-2xl text-zinc-400">
+        FlipPlay membantu kamu menemukan anime, manga, light novel, J-drama, dan beberapa film pilihan sesuai suasana hati.
+        Cari judul secara langsung atau pilih Aura untuk menemukan tontonan dan bacaan yang cocok.
+      </p>
+      <a href="#vibe-grid" class="mt-7 inline-block rounded-lg bg-red-600 px-5 py-3 font-semibold hover:bg-red-500">
+        Explore The Vibe Grid
+      </a>
+    </section>
+
+    <!-- THE VIBE GRID: main Demo feature -->
+    <section id="vibe-grid" class="scroll-mt-6 bg-zinc-900 px-5 py-16">
+      <div class="mx-auto max-w-7xl">
+        <p class="font-semibold tracking-[0.18em] text-red-400">DISCOVER BY MOOD</p>
+        <h2 class="mt-2 text-3xl font-bold sm:text-4xl">The Vibe Grid</h2>
+        <p class="mt-3 max-w-2xl text-zinc-400">
+          Catalog data is served by the FlipPlay Laravel REST API and stored in MySQL. Use search, category, or Aura filters, then save titles to the demo user's collection.
+        </p>
+
+        <!-- Unified real-time search -->
+        <div class="mt-8 max-w-2xl">
+          <label for="search-input" class="mb-2 block text-sm font-semibold text-zinc-200">Search media</label>
+          <input
+            id="search-input"
+            type="search"
+            autocomplete="off"
+            placeholder="Search anime, manga, light novel, J-drama, or movie..."
+            class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 outline-none transition focus:border-red-500"
+          >
+          <p id="result-count" class="mt-2 text-sm text-zinc-500" aria-live="polite">Menyiapkan katalog...</p>
+        </div>
+
+        <!-- Optional category filtering -->
+        <div class="mt-6">
+          <p class="mb-3 text-sm font-semibold text-zinc-300">Category</p>
+          <div id="category-buttons" class="flex flex-wrap gap-2">
+            <button type="button" data-category="All" class="category-btn rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white">All</button>
+            <button type="button" data-category="Anime" class="category-btn rounded-full bg-zinc-800 px-4 py-2 text-sm text-zinc-200 hover:bg-zinc-700">Anime</button>
+            <button type="button" data-category="Manga" class="category-btn rounded-full bg-zinc-800 px-4 py-2 text-sm text-zinc-200 hover:bg-zinc-700">Manga</button>
+            <button type="button" data-category="Light Novel" class="category-btn rounded-full bg-zinc-800 px-4 py-2 text-sm text-zinc-200 hover:bg-zinc-700">Light Novel</button>
+            <button type="button" data-category="J-Drama" class="category-btn rounded-full bg-zinc-800 px-4 py-2 text-sm text-zinc-200 hover:bg-zinc-700">J-Drama</button>
+            <button type="button" data-category="Movie" class="category-btn rounded-full bg-zinc-800 px-4 py-2 text-sm text-zinc-200 hover:bg-zinc-700">Movie</button>
+          </div>
+        </div>
+
+        <!-- Aura-Based Discovery -->
+        <div class="mt-6">
+          <p class="mb-3 text-sm font-semibold text-zinc-300">Choose your Aura</p>
+          <div id="aura-buttons" class="flex flex-wrap gap-2">
+            <button type="button" data-aura="All" class="aura-btn rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white">All Auras</button>
+            <button type="button" data-aura="High Energy" class="aura-btn rounded-full bg-zinc-800 px-4 py-2 text-sm text-zinc-200 hover:bg-zinc-700">⚡ High Energy</button>
+            <button type="button" data-aura="Melancholy" class="aura-btn rounded-full bg-zinc-800 px-4 py-2 text-sm text-zinc-200 hover:bg-zinc-700">🌧 Melancholy</button>
+            <button type="button" data-aura="Binge Mode" class="aura-btn rounded-full bg-zinc-800 px-4 py-2 text-sm text-zinc-200 hover:bg-zinc-700">🍿 Binge Mode</button>
+          </div>
+          <p class="mt-2 text-xs text-zinc-500">Aura menyaring data yang sudah berhasil diambil, bukan mengirim request baru.</p>
+        </div>
+
+        <!-- Loading state -->
+        <div id="loading-state" class="mt-8 rounded-xl border border-zinc-800 bg-zinc-950 p-5 text-zinc-300" role="status" aria-live="polite">
+          Mengambil katalog dari Laravel API. Tunggu sebentar...
+        </div>
+
+        <!-- Error state and retry -->
+        <div id="error-state" class="mt-8 hidden rounded-xl border border-red-900 bg-red-950 p-5 text-red-200" role="alert">
+          <p id="error-message">Data gagal dimuat.</p>
+          <button id="retry-button" type="button" class="mt-3 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold hover:bg-red-600">
+            Coba Lagi
+          </button>
+        </div>
+
+        <p id="empty-state" class="mt-8 hidden rounded-xl border border-zinc-800 bg-zinc-950 p-5 text-zinc-300">
+          Tidak ada media yang cocok. Coba kata kunci atau Aura lain.
+        </p>
+
+        <div id="media-grid" class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+
+        <section id="collection-panel" class="mt-14 rounded-2xl border border-zinc-700 bg-zinc-950 p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold tracking-wider text-red-400">YOUR SAVED TITLES</p>
+              <h3 class="mt-1 text-2xl font-bold">My Collection</h3>
+              <p class="mt-1 text-sm text-zinc-400">Your saved titles are linked to your signed-in account.</p>
+            </div>
+            <button id="refresh-collection" type="button" class="rounded-lg border border-zinc-700 px-4 py-2 text-sm hover:bg-zinc-800">Refresh collection</button>
+          </div>
+          <p id="collection-message" class="mt-4 text-sm text-zinc-400" aria-live="polite">Loading collection...</p>
+          <div id="collection-list" class="mt-4 flex flex-wrap gap-2"></div>
+        </section>
+
+        <section class="mt-10 rounded-2xl border border-zinc-800 bg-zinc-950 p-6">
+          <p class="text-sm font-semibold tracking-wider text-red-400">API CREATE</p>
+          <h3 class="mt-1 text-2xl font-bold">Suggest a title</h3>
+          <p class="mt-1 text-sm text-zinc-400">This form sends a POST request to the Laravel API. Server-side validation returns HTTP 422 for invalid input.</p>
+          <form id="create-media-form" class="mt-5 grid gap-3 sm:grid-cols-2">
+            <input name="title" required maxlength="180" placeholder="Media title" class="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-3">
+            <select name="category" required class="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-3">
+              <option value="Anime">Anime</option><option value="Manga">Manga</option><option value="Light Novel">Light Novel</option><option value="J-Drama">J-Drama</option><option value="Movie">Movie</option>
+            </select>
+            <input name="genres" required placeholder="Genres, comma separated" class="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-3">
+            <input name="year" type="number" min="1900" max="2100" placeholder="Year (optional)" class="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-3">
+            <input name="image" type="url" placeholder="Poster image URL (optional)" class="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-3">
+            <input name="url" type="url" placeholder="Source URL (optional)" class="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-3">
+            <button type="submit" class="rounded-lg bg-red-600 px-5 py-3 font-semibold hover:bg-red-500 sm:col-span-2">Create media</button>
+          </form>
+          <p id="create-media-message" class="mt-3 text-sm" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
+
+    <!-- Three selected films requested by the user -->
+    <section id="featured" class="mx-auto max-w-7xl scroll-mt-6 px-5 py-16">
+      <h2 class="text-3xl font-bold">Featured Movies</h2>
+      <p class="mt-2 text-zinc-400">Three selected films. In the Mood for Love is a Hong Kong film, not a Japanese drama.</p>
+
+      <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <article class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
+          <img src="https://eiga-chirashi.jp/190221/sumimg/190221000102-0.jpg" alt="PiCNiC (1996) movie poster" class="h-80 w-full bg-zinc-950 object-contain" loading="lazy" onerror="this.onerror=null;this.src='https://placehold.co/400x560?text=PiCNiC';">
+          <div class="p-4"><p class="text-sm font-semibold text-red-400">Movie · Japan</p><h3 class="mt-1 text-lg font-bold">PiCNiC (1996)</h3><p class="mt-2 text-sm text-zinc-400">Shunji Iwai • Drama / Fantasy</p></div>
+        </article>
+        <article class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
+          <img src="https://image.tmdb.org/t/p/original/krRobd1S0Yn46N11Rs8fCWYFzll.jpg" alt="Drawing Closer (2024) movie poster" class="h-80 w-full bg-zinc-950 object-contain" loading="lazy" onerror="this.onerror=null;this.src='https://placehold.co/400x560?text=Drawing+Closer';">
+          <div class="p-4"><p class="text-sm font-semibold text-red-400">Movie · Japan</p><h3 class="mt-1 text-lg font-bold">Drawing Closer (2024)</h3><p class="mt-2 text-sm text-zinc-400">Romance • Drama</p></div>
+        </article>
+        <article class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
+          <img src="https://image.tmdb.org/t/p/original/yI6dddIycSmG6cblDxfrkEQv7BN.jpg" alt="In the Mood for Love (2000) movie poster" class="h-80 w-full bg-zinc-950 object-contain" loading="lazy" onerror="this.onerror=null;this.src='https://placehold.co/400x560?text=In+the+Mood+for+Love';">
+          <div class="p-4"><p class="text-sm font-semibold text-red-400">Movie · Hong Kong</p><h3 class="mt-1 text-lg font-bold">In the Mood for Love (2000)</h3><p class="mt-2 text-sm text-zinc-400">Wong Kar-wai • Romance / Drama</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="contact" class="mx-auto max-w-3xl scroll-mt-6 px-5 py-16">
+      <h2 class="text-3xl font-bold">Contact</h2>
+      <p class="mt-2 text-zinc-400">Kirim pesan atau rekomendasi media.</p>
+
+      <form id="contact-form" class="mt-8 space-y-4" novalidate>
+        <div>
+          <label for="name" class="mb-2 block text-sm">Nama</label>
+          <input id="name" type="text" placeholder="Nama kamu" class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 outline-none focus:border-red-500">
+        </div>
+        <div>
+          <label for="email" class="mb-2 block text-sm">Email</label>
+          <input id="email" type="email" placeholder="email@example.com" class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 outline-none focus:border-red-500">
+        </div>
+        <div>
+          <label for="message" class="mb-2 block text-sm">Pesan</label>
+          <textarea id="message" rows="4" placeholder="Tulis pesan..." class="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 outline-none focus:border-red-500"></textarea>
+        </div>
+        <button type="submit" class="rounded-lg bg-red-600 px-5 py-3 font-semibold hover:bg-red-500">Kirim</button>
+        <p id="form-message" class="hidden rounded-lg px-4 py-3 text-sm" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="border-t border-zinc-800 px-5 py-6 text-center text-sm text-zinc-500">
+    © 2026 FlipPlay. The Vibe Grid Demo.
+  </footer>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account | FlipPlay</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="config.js"></script><script src="auth.js" defer></script>
+</head>
+<body class="min-h-screen bg-zinc-950 text-white">
+<header class="border-b border-zinc-800"><nav class="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
+<a href="index.html" class="text-xl font-bold text-red-500">FlipPlay</a><a href="index.html" class="text-sm text-zinc-400">Back to catalog</a>
+</nav></header>
+<main class="mx-auto max-w-5xl px-5 py-12">
+<p class="text-sm font-semibold uppercase tracking-widest text-red-400">Your account</p><h1 class="mt-2 text-3xl font-bold">Welcome to FlipPlay</h1>
+<p class="mt-2 text-zinc-400">Create a user account or sign in. Public registration always creates the user role.</p>
+<div class="mt-8 grid gap-6 md:grid-cols-2">
+<section class="rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
+<h2 class="text-xl font-semibold">Register</h2>
+<form id="register-form" class="mt-4 space-y-3">
+<label class="block text-sm">Name<input name="name" required maxlength="100" class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3"></label>
+<label class="block text-sm">Email<input name="email" type="email" required class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3"></label>
+<label class="block text-sm">Password<input name="password" type="password" minlength="8" required class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3"></label>
+<label class="block text-sm">Confirm password<input name="password_confirmation" type="password" minlength="8" required class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3"></label>
+<button class="w-full rounded-lg bg-red-600 px-4 py-3 font-semibold">Create account</button>
+</form></section>
+<section class="rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
+<h2 class="text-xl font-semibold">Login</h2>
+<form id="login-form" class="mt-4 space-y-3">
+<label class="block text-sm">Email<input name="email" type="email" required class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3"></label>
+<label class="block text-sm">Password<input name="password" type="password" required class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3"></label>
+<button class="w-full rounded-lg bg-red-600 px-4 py-3 font-semibold">Sign in</button>
+</form></section></div>
+<p id="auth-message" class="mt-6 hidden rounded-lg border border-zinc-700 bg-zinc-900 p-4 text-sm" role="status"></p>
+</main></body></html>

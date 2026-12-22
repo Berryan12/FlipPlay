@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class UpdateMediaRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        $mediaId = $this->route('media')?->id;
+
+        return [
+            'title' => ['sometimes', 'required', 'string', 'max:180', Rule::unique('media', 'title')->ignore($mediaId)],
+            'category' => ['sometimes', 'required', Rule::in(['Anime', 'Manga', 'Light Novel', 'J-Drama', 'Movie'])],
+            'genres' => ['sometimes', 'required', 'array', 'min:1'],
+            'genres.*' => ['string', 'max:60'],
+            'image' => ['sometimes', 'nullable', 'url', 'max:2048'],
+            'file_path' => ['sometimes', 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'score' => ['sometimes', 'nullable', 'numeric', 'between:0,10'],
+            'year' => ['sometimes', 'nullable', 'integer', 'between:1900,2100'],
+            'status' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'origin' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'url' => ['sometimes', 'nullable', 'url', 'max:2048'],
+            'source' => ['sometimes', 'nullable', 'string', 'max:120'],
+        ];
+    }
+}
