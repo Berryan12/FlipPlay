@@ -54,13 +54,19 @@ class MediaApiTest extends TestCase
         $this->withToken($token)
             ->postJson('/api/creator/media', [...$payload, 'title' => ' test anime '])
             ->assertUnprocessable()
+            ->assertJsonValidationErrors(['title'])
+            ->assertJsonPath('errors.title.0', 'A media item with this title already exists.');
+
+        $this->withToken($token)
+            ->postJson('/api/creator/media', [...$payload, 'category' => 'Manga'])
+            ->assertUnprocessable()
             ->assertJsonValidationErrors(['title']);
 
         $this->withToken($token)
             ->patchJson("/api/creator/media/{$media->getKey()}", ['title' => ' test anime '])
             ->assertOk();
 
-        $otherMedia = Media::factory()->create(['title' => 'Another Anime']);
+        $otherMedia = Media::factory()->create(['title' => 'Another Anime', 'category' => 'Anime']);
         $this->withToken($token)
             ->patchJson("/api/creator/media/{$otherMedia->getKey()}", ['title' => 'TEST ANIME'])
             ->assertUnprocessable()

@@ -16,7 +16,8 @@ class UpdateMediaRequest extends FormRequest
 
     public function rules(): array
     {
-        $mediaId = $this->route('media')?->id;
+        $media = $this->route('media');
+        $mediaId = $media?->id;
 
         return [
             'title' => [
@@ -35,7 +36,7 @@ class UpdateMediaRequest extends FormRequest
                     }
 
                     if ($query->exists()) {
-                        $fail('This media '.$attribute.' already exists.');
+                        $fail('A media item with this title already exists.');
                     }
                 },
             ],
