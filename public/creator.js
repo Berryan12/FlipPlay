@@ -93,11 +93,13 @@ loginForm.addEventListener("submit", async (event) => {
   button.textContent = "Signing in...";
 
   try {
-    const form = new FormData(loginForm);
     const data = await api("/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(form.entries())),
+      body: JSON.stringify({
+        email: document.getElementById("email").value.trim(),
+        password: document.getElementById("password").value,
+      }),
     });
 
     saveSession(data);
