@@ -22,8 +22,12 @@ class StoreMediaRequest extends FormRequest
                 'string',
                 'max:180',
                 function (string $attribute, mixed $value, Closure $fail): void {
-                    if (\is_string($value) && Media::query()->matchingTitle($value)->exists()) {
-                        $fail('This media '.$attribute.' already exists.');
+                    if (!\is_string($value)) {
+                        return;
+                    }
+
+                    if (Media::query()->matchingTitle($value)->exists()) {
+                        $fail('A media item with this title already exists.');
                     }
                 },
             ],
