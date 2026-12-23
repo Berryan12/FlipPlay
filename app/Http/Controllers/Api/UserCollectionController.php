@@ -13,13 +13,13 @@ class UserCollectionController extends Controller
     public function index(Request $request, User $user): JsonResponse
     {
         return response()->json([
-            'data' => $user->media()->get(),
+            'data' => $user->mediaCollection()->get(),
         ]);
     }
 
     public function store(Request $request, User $user, Media $media): JsonResponse
     {
-        $alreadyInCollection = $user->media()
+        $alreadyInCollection = $user->mediaCollection()
             ->where('media.id', $media->id)
             ->exists();
 
@@ -32,7 +32,7 @@ class UserCollectionController extends Controller
             ], 409);
         }
 
-        $user->media()->attach($media->id);
+        $user->mediaCollection()->attach($media->id);
 
         return response()->json([
             'message' => 'Media added to collection.',
@@ -42,7 +42,7 @@ class UserCollectionController extends Controller
 
     public function destroy(Request $request, User $user, Media $media): JsonResponse
     {
-        $detached = $user->media()->detach($media->id);
+        $detached = $user->mediaCollection()->detach($media->id);
 
         if ($detached === 0) {
             return response()->json([

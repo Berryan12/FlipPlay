@@ -13,6 +13,10 @@ class MediaApiTest extends TestCase
 
     public function test_media_crud_and_validation(): void
     {
+        $creator = User::factory()->create();
+        $creator->forceFill(['role' => 'creator'])->save();
+        $token = app(\App\Services\JwtService::class)->issue($creator);
+
         $payload = [
             'title' => 'Test Anime',
             'category' => 'Anime',
@@ -21,15 +25,24 @@ class MediaApiTest extends TestCase
             'url' => 'https://example.com/test',
         ];
 
-        $this->postJson('/api/media', $payload)->assertCreated()->assertJsonPath('data.title', 'Test Anime');
+        $this->withToken($token)
+            ->postJson('/api/creator/media', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.title', 'Test Anime');
         $media = Media::where('title', 'Test Anime')->firstOrFail();
 
         $this->getJson('/api/media')->assertOk()->assertJsonFragment(['title' => 'Test Anime']);
         $this->getJson('/api/media/'.$media->id)->assertOk();
-        $this->patchJson('/api/media/'.$media->id, ['status' => 'Completed'])->assertOk()->assertJsonPath('data.status', 'Completed');
-        $this->deleteJson('/api/media/'.$media->id)->assertOk();
+        $this->withToken($token)
+            ->patchJson('/api/creator/media/'.$media->id, ['status' => 'Completed'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'Completed');
+        $this->withToken($token)
+            ->deleteJson('/api/creator/media/'.$media->id)
+            ->assertOk();
 
-        $this->postJson('/api/media', ['category' => 'Anime', 'genres' => ['Action']])
+        $this->withToken($token)
+            ->postJson('/api/creator/media', ['category' => 'Anime', 'genres' => ['Action']])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['title']);
     }
@@ -77,10 +90,19 @@ class MediaApiTest extends TestCase
     {
         $user = User::factory()->create();
         $media = Media::factory()->create();
+        $token = app(\App\Services\JwtService::class)->issue($user);
 
-        $this->postJson("/api/users/{$user->id}/collection/{$media->id}")->assertCreated();
-        $this->postJson("/api/users/{$user->id}/collection/{$media->id}")->assertStatus(409);
-        $this->getJson("/api/users/{$user->id}/collection")->assertOk();
-        $this->deleteJson("/api/users/{$user->id}/collection/{$media->id}")->assertOk();
+        $this->withToken($token)
+            ->postJson("/api/users/{$user->id}/collection/{$media->id}")
+            ->assertCreated();
+        $this->withToken($token)
+            ->postJson("/api/users/{$user->id}/collection/{$media->id}")
+            ->assertStatus(409);
+        $this->withToken($token)
+            ->getJson("/api/users/{$user->id}/collection")
+            ->assertOk();
+        $this->withToken($token)
+            ->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
+            ->assertOk();
     }
 }

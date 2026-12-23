@@ -20,20 +20,27 @@ class StoreMediaRequest extends FormRequest
             'title' => [
                 'required',
                 'string',
-                'max:255',
-                Rule::unique('media', 'title')
-                    ->where(fn ($query) => $query->where('category', $category)),
+                'max:180',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (!is_string($value)) {
+                        return;
+                    }
+
+                    if (Media::query()->matchingTitle($value)->exists()) {
+                        $fail('A media item with this title already exists.');
+                    }
+                },
             ],
-            'category' => ['required', 'string', 'max:100'],
-            'score' => ['nullable', 'numeric'],
-            'year' => ['nullable', 'integer'],
-            'status' => ['nullable', 'string', 'max:100'],
-            'origin' => ['nullable', 'string', 'max:100'],
+            'category' => ['required', 'string', 'max:100', Rule::in(['Anime', 'Manga', 'Light Novel', 'J-Drama', 'Movie'])],
+            'score' => ['nullable', 'numeric', 'between:0,10'],
+            'year' => ['nullable', 'integer', 'between:1900,2100'],
+            'status' => ['nullable', 'string', 'max:80'],
+            'origin' => ['nullable', 'string', 'max:80'],
             'url' => ['nullable', 'string', 'max:2048'],
             'source' => ['nullable', 'string', 'max:255'],
-            'genres' => ['nullable', 'array'],
-            'genres.*' => ['string', 'max:100'],
-            'file_path' => ['nullable', 'file'],
+            'genres' => ['required', 'array', 'min:1'],
+            'genres.*' => ['string', 'max:60'],
+            'file_path' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
 

@@ -1,148 +1,251 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Creator Studio | FlipPlay</title>
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <script src="config.js"></script>
-  <style>
-    #notice.error {
-      display: block;
-      color: #fecaca;
-      background: #450a0a;
-      border-color: #dc2626;
+const API = window.FLIPPLAY_CONFIG.API_BASE_URL;
+const tokenKey = "flipplay_token";
+const userKey = "flipplay_user";
+
+const notice = document.getElementById("notice");
+const loginPanel = document.getElementById("login-panel");
+const studioPanel = document.getElementById("studio-panel");
+const loginForm = document.getElementById("login-form");
+const mediaForm = document.getElementById("media-form");
+const mediaList = document.getElementById("media-list");
+
+function showNotice(message, type = "error") {
+  notice.textContent = message;
+  notice.className = `mt-5 rounded-lg border border-zinc-700 bg-zinc-900 p-3 text-sm ${type}`;
+}
+
+function clearNotice() {
+  notice.textContent = "";
+  notice.className = "mt-5 hidden rounded-lg border border-zinc-700 bg-zinc-900 p-3 text-sm";
+}
+
+async function api(path, options = {}, authenticated = false) {
+  const headers = new Headers(options.headers || {});
+  headers.set("Accept", "application/json");
+
+  if (authenticated) {
+    const token = localStorage.getItem(tokenKey);
+    if (!token) throw new Error("Please sign in again.");
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const response = await fetch(`${API}${path}`, { ...options, headers });
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const validationErrors = data.errors ? Object.values(data.errors).flat() : [];
+    throw new Error(validationErrors.join(" ") || data.message || `Request failed (${response.status})`);
+  }
+
+  return data;
+}
+
+function saveSession(data) {
+  localStorage.setItem(tokenKey, data.access_token);
+  localStorage.setItem(userKey, JSON.stringify(data.user));
+}
+
+function clearSession() {
+  localStorage.removeItem(tokenKey);
+  localStorage.removeItem(userKey);
+}
+
+function showStudio(user) {
+  loginPanel.classList.add("hidden");
+  studioPanel.classList.remove("hidden");
+  document.getElementById("account-label").textContent =
+    `${user.name} (${user.email}) - Creator`;
+}
+
+function showLogin() {
+  studioPanel.classList.add("hidden");
+  loginPanel.classList.remove("hidden");
+  clearNotice();
+}
+
+async function verifySession() {
+  if (!localStorage.getItem(tokenKey)) {
+    showLogin();
+    return;
+  }
+
+  try {
+    const user = await api("/me", {}, true);
+    if (user.role !== "creator") {
+      clearSession();
+      showNotice("This account does not have creator access.", "error");
+      showLogin();
+      return;
+    }
+    showStudio(user);
+    await loadMedia();
+  } catch (error) {
+    clearSession();
+    showNotice(error.message, "error");
+    showLogin();
+  }
+}
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = event.submitter;
+  button.disabled = true;
+  button.textContent = "Signing in...";
+
+  try {
+    const form = new FormData(loginForm);
+    const data = await api("/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(form.entries())),
+    });
+
+    saveSession(data);
+    if (data.user.role !== "creator") {
+      clearSession();
+      showNotice("This account does not have creator access.", "error");
+      showLogin();
+      return;
     }
 
-    #notice.success {
-      display: block;
-      color: #bbf7d0;
-      background: #052e16;
-      border-color: #16a34a;
+    showStudio(data.user);
+    showNotice("Login successful.", "success");
+    await loadMedia();
+  } catch (error) {
+    showNotice(error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Sign in";
+  }
+});
+
+document.getElementById("logout-button").addEventListener("click", async () => {
+  try {
+    await api("/logout", { method: "POST" }, true);
+  } catch (_) {
+    // The local session is always cleared; the server may already have revoked it.
+  }
+
+  clearSession();
+  showLogin();
+});
+
+async function loadMedia() {
+  const data = await api("/media");
+  const items = data.data || [];
+
+  mediaList.innerHTML = "";
+  if (items.length === 0) {
+    mediaList.innerHTML = '<p class="text-sm text-zinc-500">No catalog entries yet.</p>';
+    return;
+  }
+
+  items.forEach((item) => {
+    const card = document.createElement("article");
+    card.className = "rounded-xl border border-zinc-800 bg-zinc-900 p-4";
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="font-semibold">${escapeHtml(item.title)}</h3>
+          <p class="mt-1 text-sm text-zinc-400">${escapeHtml(item.category)} · ${escapeHtml((item.genres || []).join(", "))}</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" class="edit-button rounded-lg border border-zinc-700 px-3 py-1 text-sm hover:bg-zinc-800">Edit</button>
+          <button type="button" class="delete-button rounded-lg border border-red-900 px-3 py-1 text-sm text-red-300 hover:bg-red-950">Delete</button>
+        </div>
+      </div>`;
+
+    card.querySelector(".edit-button").addEventListener("click", () => fillEditForm(item));
+    card.querySelector(".delete-button").addEventListener("click", () => deleteMedia(item));
+    mediaList.appendChild(card);
+  });
+}
+
+function escapeHtml(value) {
+  const element = document.createElement("span");
+  element.textContent = value == null ? "" : String(value);
+  return element.innerHTML;
+}
+
+function fillEditForm(item) {
+  document.getElementById("media-id").value = item.id;
+  document.getElementById("title").value = item.title || "";
+  document.getElementById("category").value = item.category || "Anime";
+  document.getElementById("genres").value = (item.genres || []).join(", ");
+  document.getElementById("score").value = item.score ?? "";
+  document.getElementById("year").value = item.year ?? "";
+  document.getElementById("status").value = item.status || "";
+  document.getElementById("origin").value = item.origin || "";
+  document.getElementById("url").value = item.url || "";
+  document.getElementById("source").value = item.source || "";
+  document.getElementById("file_path").value = "";
+  document.getElementById("form-title").textContent = "Edit media";
+  document.getElementById("cancel-edit").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth"});
+}
+
+document.getElementById("cancel-edit").addEventListener("click", resetMediaForm);
+
+function resetMediaForm() {
+  mediaForm.reset();
+  document.getElementById("media-id").value = "";
+  document.getElementById("origin").value = "Japan";
+  document.getElementById("form-title").textContent = "Publish media";
+  document.getElementById("cancel-edit").classList.add("hidden");
+}
+
+mediaForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = event.submitter;
+  button.disabled = true;
+
+  try {
+    const data = new FormData();
+    data.set("title", document.getElementById("title").value.trim());
+    data.set("category", document.getElementById("category").value);
+    document.getElementById("genres").value
+      .split(",")
+      .map((genre) => genre.trim())
+      .filter(Boolean)
+      .forEach((genre) => data.append("genres[]", genre));
+
+    for (const field of ["score", "year", "status", "origin", "url", "source"]) {
+      const value = document.getElementById(field).value.trim();
+      if (value !== "") data.set(field, value);
     }
-  </style>
-  <script src="creator.js" defer></script>
-</head>
-<body class="min-h-screen bg-zinc-950 text-white">
-  <header class="border-b border-zinc-800">
-    <nav class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-      <a href="/" class="text-xl font-bold text-red-500">FlipPlay</a>
-      <a href="/" class="text-sm text-zinc-400 hover:text-white">Back to catalog</a>
-    </nav>
-  </header>
 
-  <main class="mx-auto max-w-5xl px-5 py-10">
-    <p class="text-sm font-semibold uppercase tracking-widest text-red-400">Content management</p>
-    <h1 class="mt-2 text-3xl font-bold">Creator Studio</h1>
-    <p class="mt-2 text-zinc-400">Sign in with a creator account to publish, edit, and remove catalog entries.</p>
-    <p id="notice" class="mt-5 hidden rounded-lg border border-zinc-700 bg-zinc-900 p-3 text-sm" role="status"></p>
+    const file = document.getElementById("file_path").files[0];
+    if (file) data.set("file_path", file);
 
-    <section id="login-panel" class="mt-8 max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
-      <h2 class="text-xl font-semibold">Creator login</h2>
-      <form id="login-form" class="mt-5 space-y-4">
-        <label class="block text-sm">
-          Email
-          <input id="email" type="email" required value="creator@flipplay.test"
-            class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3">
-        </label>
-        <label class="block text-sm">
-          Password
-          <input id="password" type="password" required value="password"
-            class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3">
-        </label>
-        <button class="w-full rounded-lg bg-red-600 px-4 py-3 font-semibold hover:bg-red-500">
-          Sign in
-        </button>
-      </form>
-    </section>
+    const mediaId = document.getElementById("media-id").value;
+    if (mediaId) {
+      data.set("_method", "PATCH");
+      await api(`/creator/media/${mediaId}`, { method: "POST", body: data }, true);
+      showNotice("Media updated successfully.", "success");
+    } else {
+      await api("/creator/media", { method: "POST", body: data }, true);
+      showNotice("Media published successfully.", "success");
+    }
 
-    <section id="studio-panel" class="mt-8 hidden">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <p id="account-label" class="text-sm text-zinc-400"></p>
-        <button id="logout-button" class="rounded-lg border border-zinc-700 px-4 py-2 text-sm hover:bg-zinc-800">
-          Log out
-        </button>
-      </div>
+    resetMediaForm();
+    await loadMedia();
+  } catch (error) {
+    showNotice(error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+});
 
-      <div class="mt-6 grid gap-8 lg:grid-cols-[1fr_1fr]">
-        <form id="media-form" class="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
-          <h2 id="form-title" class="text-xl font-semibold">Publish media</h2>
-          <input id="media-id" type="hidden">
+async function deleteMedia(item) {
+  if (!window.confirm(`Delete "${item.title}"?`)) return;
 
-          <label class="block text-sm">
-            Title
-            <input id="title" required maxlength="180"
-              class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3">
-          </label>
+  try {
+    await api(`/creator/media/${item.id}`, { method: "DELETE" }, true);
+    showNotice("Media deleted successfully.", "success");
+    await loadMedia();
+  } catch (error) {
+    showNotice(error.message, "error");
+  }
+}
 
-          <label class="block text-sm">
-            Category
-            <select id="category" class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3">
-              <option>Anime</option>
-              <option>Manga</option>
-              <option>Light Novel</option>
-              <option>J-Drama</option>
-              <option>Movie</option>
-            </select>
-          </label>
-
-          <label class="block text-sm">
-            Genres (comma-separated)
-            <input id="genres" required placeholder="Action, Drama"
-              class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3">
-          </label>
-
-          <div class="grid grid-cols-2 gap-3">
-            <label class="block text-sm">
-              Score
-              <input id="score" type="number" min="0" max="10" step="0.1"
-                class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3">
-            </label>
-            <label class="block text-sm">
-              Year
-              <input id="year" type="number" min="1900" max="2100"
-                class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3">
-            </label>
-          </div>
-
-          <label class="block text-sm">
-            Status
-            <input id="status" class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3">
-          </label>
-          <label class="block text-sm">
-            Origin
-            <input id="origin" value="Japan" class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3">
-          </label>
-          <label class="block text-sm">
-            External URL
-            <input id="url" type="url" class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3">
-          </label>
-          <label class="block text-sm">
-            Source
-            <input id="source" class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3">
-          </label>
-          <label class="block text-sm">
-            Cover image (JPG, PNG, WebP; max 5 MB)
-            <input id="file_path" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-              class="mt-1 block w-full text-sm text-zinc-400">
-          </label>
-
-          <div class="flex gap-3">
-            <button class="flex-1 rounded-lg bg-red-600 px-4 py-3 font-semibold hover:bg-red-500">
-              Save media
-            </button>
-            <button id="cancel-edit" type="button" class="hidden rounded-lg border border-zinc-700 px-4 py-3">
-              Cancel
-            </button>
-          </div>
-        </form>
-
-        <section>
-          <h2 class="text-xl font-semibold">Catalog entries</h2>
-          <div id="media-list" class="mt-4 space-y-3"></div>
-        </section>
-      </div>
-    </section>
-  </main>
-</body>
-</html>
+verifySession();
