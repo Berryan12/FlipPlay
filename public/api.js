@@ -238,6 +238,13 @@ function renderMedia(items, container, category) {
       </div>
     `;
 
+    makeClickable(card, {
+      title, category, image, year: data.startDate?.slice(0, 4),
+      score: data.averageRating ? (data.averageRating / 10).toFixed(1) : null,
+      status: { finished: "Finished", current: "Ongoing" }[data.status] || data.status,
+      url: data.slug ? `https://kitsu.io/${category === "Anime" ? "anime" : "manga"}/${data.slug}` : null
+    });
+
     container.appendChild(card);
   });
 }

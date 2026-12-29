@@ -160,6 +160,7 @@ function setActiveButton(buttons, activeButton) {
 function renderMedia() {
   const filtered = allMedia.filter(media => matchesAura(media, selectedAura));
   mediaGrid.innerHTML = filtered.map(createCard).join("");
+  mediaGrid.querySelectorAll("article").forEach((card, index) => makeClickable(card, filtered[index]));
   emptyState.classList.toggle("hidden", filtered.length !== 0);
   resultCount.textContent = `Showing ${filtered.length} of ${allMedia.length} titles`;
 }
