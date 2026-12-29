@@ -245,25 +245,46 @@ function renderMedia(items, container, category) {
 // =============================================
 // 4. SEARCH BUTTON
 // =============================================
-function searchMedia() {
-  const keyword = searchInput.value.trim().toLowerCase();
-  const cards = document.querySelectorAll(".media-card");
-  let visibleCards = 0;
+// Cari langsung ke Kitsu, jadi judul di luar daftar pilihan juga bisa ditemukan.
+let latestSearch = 0;
 
-  cards.forEach(function (card) {
-    const matches = card.dataset.title.includes(keyword);
-    card.classList.toggle("hidden", !matches);
+async function searchMedia() {
+  const keyword = searchInput.value.trim();
+  const searchId = ++latestSearch;
 
-    if (matches) {
-      visibleCards++;
-    }
-  });
+  // Kotak pencarian kosong: tampilkan lagi daftar pilihan.
+  if (keyword === "") {
+    getMediaData();
+    return;
+  }
 
-  if (keyword !== "" && visibleCards === 0) {
-    searchMessage.textContent = `Tidak ada hasil untuk "${searchInput.value.trim()}".`;
-    searchMessage.classList.remove("hidden");
-  } else {
-    searchMessage.classList.add("hidden");
+  errorBox.classList.add("hidden");
+  searchMessage.textContent = `Mencari "${keyword}" di Kitsu...`;
+  searchMessage.classList.remove("hidden");
+
+  try {
+    const query = `filter%5Btext%5D=${encodeURIComponent(keyword)}&page%5Blimit%5D=12`;
+    const [anime, manga] = await Promise.all([
+      fetchKitsu(`${KITSU_BASE_URL}/anime?${query}`),
+      fetchKitsu(`${KITSU_BASE_URL}/manga?${query}`)
+    ]);
+    if (searchId !== latestSearch) return; // ada pencarian yang lebih baru
+
+    const isNovel = function (item) { return item.attributes.subtype === "novel"; };
+    animeList.innerHTML = "";
+    mangaList.innerHTML = "";
+    lightNovelList.innerHTML = "";
+    renderMedia(anime.data, animeList, "Anime");
+    renderMedia(manga.data.filter(function (item) { return !isNovel(item); }), mangaList, "Manga");
+    renderMedia(manga.data.filter(isNovel), lightNovelList, "Light Novel");
+
+    const total = anime.data.length + manga.data.length;
+    searchMessage.textContent = total
+      ? `${total} hasil untuk "${keyword}".`
+      : `Tidak ada hasil untuk "${keyword}".`;
+  } catch (error) {
+    if (searchId !== latestSearch) return;
+    searchMessage.textContent = "Pencarian gagal: " + error.message;
   }
 }
 
