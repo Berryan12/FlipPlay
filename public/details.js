@@ -69,9 +69,10 @@
     };
   }
 
-  // Gambar lebar mengisi banner. Poster tegak ditampilkan utuh di atas versi blur-nya.
+  // Gambar selalu ditampilkan utuh: gambar lebar mengikuti tinggi aslinya,
+  // poster tegak ditaruh di atas versi blur-nya.
   function createBanner(media, info) {
-    const frame = el("div", "relative h-72 w-full overflow-hidden bg-zinc-900 sm:h-96");
+    const frame = el("div", "relative w-full overflow-hidden bg-zinc-900");
     const wide = info?.wideImage || info?.coverImage?.large;
     const poster = info?.posterImage?.large || media.image || "";
     const picture = (src, className) => {
@@ -80,6 +81,7 @@
       return img;
     };
     const showPoster = () => {
+      frame.classList.add("h-72", "sm:h-96");
       const back = picture(poster, "scale-110 object-cover blur-xl opacity-60");
       back.alt = "";
       const front = picture(poster, "object-contain");
@@ -88,7 +90,8 @@
     };
 
     if (wide) {
-      const img = picture(wide, "object-cover");
+      const img = el("img", "block h-auto w-full");
+      img.src = wide;
       img.alt = media.title;
       img.onerror = showPoster;
       frame.append(img);

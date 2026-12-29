@@ -216,11 +216,8 @@ function renderMedia(items, container, category) {
     card.className = "media-card overflow-hidden rounded-xl bg-zinc-900";
     card.dataset.title = title.toLowerCase();
 
-    // Light novel covers can have different proportions.
-    // object-contain keeps the whole cover visible instead of cropping the top.
-    const imageClass = category === "Light Novel"
-      ? "h-80 w-full bg-zinc-950 object-contain object-top"
-      : "h-72 w-full object-cover";
+    // object-contain menampilkan seluruh cover tanpa terpotong.
+    const imageClass = "aspect-[5/7] w-full bg-zinc-950 object-contain";
 
     card.innerHTML = `
       <img

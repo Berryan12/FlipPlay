@@ -131,7 +131,7 @@ function createCard(media) {
   const sourceUrl = media.url ? escapeHtml(media.url) : "";
   return `
     <article class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 transition hover:-translate-y-1 hover:border-red-500/50">
-      <img src="${image}" alt="Poster ${title}" class="h-72 w-full bg-zinc-900 object-cover" loading="lazy"
+      <img src="${image}" alt="Poster ${title}" class="aspect-[5/7] w-full bg-zinc-900 object-contain" loading="lazy"
         onerror="this.onerror=null;this.src='https://placehold.co/400x560?text=No+Image';">
       <div class="p-4">
         <div class="flex items-center justify-between gap-3">
