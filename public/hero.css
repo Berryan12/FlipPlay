@@ -6,28 +6,23 @@
   background-position: center;
   background-blend-mode: multiply;
 }
-/* Kotak gelap supaya teks tetap terbaca di atas gambar. */
+/* Kotak blur di tengah supaya teks tetap terbaca di atas gambar. */
 .hero-box {
-  max-width: 48rem;
+  max-width: 38rem;
   margin: 0 auto;
   padding: 2rem 1.5rem;
   border-radius: 1rem;
-  background: rgba(232, 227, 215, 0.92);
-  border: 2px solid #abb3b9;
+  background: rgba(232, 227, 215, 0.65);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
-/* Layar lebar: teks di kiri supaya Zaku tetap kelihatan. */
 @media (min-width: 900px) {
   .hero {
     min-height: max(36rem, 90vh);
     display: flex;
-    align-items: flex-end;
-    padding-bottom: 2rem;
+    align-items: center;
+    justify-content: center;
     background-position: center 34%;
-  }
-  .hero-box {
-    max-width: 30rem;
-    margin: 0 0 0 2%;
-    padding: 1.25rem;
   }
 }

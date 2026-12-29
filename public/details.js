@@ -46,6 +46,58 @@
     return item ? { type, id: item.id, ...item.attributes } : null;
   }
 
+  // J-Drama tidak ada di Kitsu, jadi gambar lebar dan sinopsisnya diambil dari TVmaze.
+  async function findOnTvmaze(media) {
+    if (media.category !== "J-Drama") return null;
+    const response = await fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(media.title)}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const normalize = text => String(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+    // Hanya terima drama Jepang dengan judul atau tahun yang sama.
+    const show = (await response.json()).map(result => result.show).find(item =>
+      item.language === "Japanese" && (normalize(item.name) === normalize(media.title)
+        || String(media.year) === item.premiered?.slice(0, 4)));
+    if (!show) return null;
+
+    const images = await fetch(`https://api.tvmaze.com/shows/${show.id}/images`);
+    const background = images.ok
+      ? (await images.json()).find(image => image.type === "background")
+      : null;
+    return {
+      synopsis: new DOMParser().parseFromString(show.summary || "", "text/html").body.textContent,
+      wideImage: background?.resolutions?.original?.url,
+      url: show.url
+    };
+  }
+
+  // Gambar lebar mengisi banner. Poster tegak ditampilkan utuh di atas versi blur-nya.
+  function createBanner(media, info) {
+    const frame = el("div", "relative h-72 w-full overflow-hidden bg-zinc-900 sm:h-96");
+    const wide = info?.wideImage || info?.coverImage?.large;
+    const poster = info?.posterImage?.large || media.image || "";
+    const picture = (src, className) => {
+      const img = el("img", `absolute inset-0 h-full w-full ${className}`);
+      img.src = src;
+      return img;
+    };
+    const showPoster = () => {
+      const back = picture(poster, "scale-110 object-cover blur-xl opacity-60");
+      back.alt = "";
+      const front = picture(poster, "object-contain");
+      front.alt = media.title;
+      frame.replaceChildren(back, front);
+    };
+
+    if (wide) {
+      const img = picture(wide, "object-cover");
+      img.alt = media.title;
+      img.onerror = showPoster;
+      frame.append(img);
+    } else {
+      showPoster();
+    }
+    return frame;
+  }
+
   function render(media, kitsu, message) {
     const close = el("button", "absolute right-3 top-3 z-10 h-9 w-9 rounded-full bg-zinc-950 text-xl hover:bg-red-600", "×");
     close.type = "button";
@@ -61,9 +113,7 @@
       banner.allow = "encrypted-media; picture-in-picture; fullscreen";
       banner.referrerPolicy = "strict-origin-when-cross-origin";
     } else {
-      banner = el("img", "h-72 w-full bg-zinc-900 object-contain");
-      banner.src = kitsu?.coverImage?.large || media.image || kitsu?.posterImage?.large || "";
-      banner.alt = media.title;
+      banner = createBanner(media, kitsu);
     }
 
     const body = el("div", "space-y-4 p-5");
@@ -99,7 +149,8 @@
     const trailer = videoId
       ? link("Watch trailer on YouTube", `https://www.youtube.com/watch?v=${videoId}`, true)
       : link("Search trailer on YouTube", `https://www.youtube.com/results?search_query=${encodeURIComponent(media.title + " trailer")}`, true);
-    [trailer, link("View source", media.url)].forEach(node => node && actions.append(node));
+    const tvmaze = kitsu?.wideImage || (kitsu && !kitsu.type) ? link("Info: TVmaze", kitsu.url) : null;
+    [trailer, link("View source", media.url), tvmaze].forEach(node => node && actions.append(node));
 
     body.append(list, genres, synopsis, actions);
     dialog.innerHTML = "";
@@ -113,7 +164,7 @@
     dialog.showModal();
 
     let kitsu = null;
-    try { kitsu = await findOnKitsu(media); } catch (error) { console.warn("Kitsu detail failed:", error.message); }
+    try { kitsu = await findOnKitsu(media) || await findOnTvmaze(media); } catch (error) { console.warn("Detail lookup failed:", error.message); }
     if (request !== current || !dialog.open) return;
     const actions = render(media, kitsu);
     if (!kitsu) return;
