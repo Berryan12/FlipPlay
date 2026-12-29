@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz | FlipPlay</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="theme.css">
+  <script src="config.js"></script><script src="quiz.js" defer></script>
+</head>
+<body class="min-h-screen bg-zinc-950 text-white">
+<header class="border-b border-zinc-800"><nav class="mx-auto flex max-w-2xl justify-between px-5 py-4">
+  <a href="index.html" class="text-xl font-bold text-red-500">FlipPlay</a><a href="index.html" class="text-sm text-zinc-400">Back to catalog</a>
+</nav></header>
+<main class="mx-auto max-w-2xl px-5 py-10">
+  <h1 class="text-3xl font-bold">Tebak Judul</h1>
+  <p class="mt-2 text-zinc-400">Skor: <span id="score">-</span></p>
+  <button id="new" class="mt-4 rounded-lg bg-red-600 px-5 py-3 font-semibold hover:bg-red-500">Soal baru</button>
+  <p id="message" class="mt-4" role="status"></p>
+  <p id="synopsis" class="mt-4 text-lg"></p>
+  <div id="choices" class="mt-4 grid gap-3"></div>
+</main>
+</body>
+</html>

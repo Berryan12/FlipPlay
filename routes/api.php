@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\QuizController;
 use App\Http\Controllers\Api\UserCollectionController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +16,10 @@ Route::get('/media/{media}', [MediaController::class, 'show']);
 Route::middleware('auth.jwt')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+
+    Route::post('/quiz/questions', [QuizController::class, 'question']);
+    Route::post('/quiz/questions/{question}/answer', [QuizController::class, 'answer'])->whereNumber('question');
+    Route::get('/quiz/score', [QuizController::class, 'score']);
 
     Route::get('/users/{user}/collection', [UserCollectionController::class, 'index']);
     Route::post('/users/{user}/collection/{media}', [UserCollectionController::class, 'store']);

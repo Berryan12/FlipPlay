@@ -398,5 +398,7 @@ class DatabaseSeeder extends Seeder
         if (! app()->runningUnitTests()) {
             $this->command?->call('kitsu:sync');
         }
+
+        $this->call(SynopsisSeeder::class);
     }
 }
