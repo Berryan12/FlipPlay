@@ -1,6 +1,6 @@
-/* Banner: panel manga (images/zaku-panel.jpg) diberi warna krem Zaku. */
+/* Banner: panel manga (images/zaku-panel.jpg) diberi warna abu-abu. */
 .hero {
-  background-color: #c4ad92;
+  background-color: #abb3b9;
   background-image: url("images/zaku-panel.jpg");
   background-size: cover;
   background-position: center;
@@ -12,8 +12,8 @@
   margin: 0 auto;
   padding: 2rem 1.5rem;
   border-radius: 1rem;
-  background: rgba(39, 39, 47, 0.9);
-  border: 2px solid #c4ad92;
+  background: rgba(232, 227, 215, 0.92);
+  border: 2px solid #abb3b9;
 }
 
 /* Layar lebar: teks di kiri supaya Zaku tetap kelihatan. */

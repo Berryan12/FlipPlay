@@ -1,0 +1,27 @@
+/* Tema warna FlipPlay. Ganti warna di sini untuk seluruh website.
+   Nama variabel mengikuti class Tailwind (red, zinc), nilainya warna baru. */
+:root {
+  /* Aksen (dulu merah) */
+  --color-red-200: #39b3ee;
+  --color-red-300: #39b3ee;
+  --color-red-400: #39b3ee;
+  --color-red-500: #39b3ee;
+  --color-red-600: #39b3ee;
+  --color-red-700: #2a9fd8;
+  --color-red-900: #abb3b9;
+  --color-red-950: #17191c;
+
+  /* Latar belakang */
+  --color-zinc-950: #e8e3d7; /* dulu hitam */
+  --color-zinc-900: #abb3b9;
+  --color-zinc-800: #c9ccca;
+  --color-zinc-700: #8b949b; /* garis tepi */
+
+  /* Teks dibuat gelap supaya terbaca di latar terang */
+  --color-white: #17191c;
+  --color-zinc-200: #202428;
+  --color-zinc-300: #2b3035;
+  --color-zinc-400: #3b4248;
+  --color-zinc-500: #4a5258;
+}
+body { color-scheme: light; }

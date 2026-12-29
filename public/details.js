@@ -47,7 +47,7 @@
   }
 
   function render(media, kitsu, message) {
-    const close = el("button", "absolute right-3 top-3 z-10 h-9 w-9 rounded-full bg-black/80 text-xl hover:bg-red-600", "×");
+    const close = el("button", "absolute right-3 top-3 z-10 h-9 w-9 rounded-full bg-zinc-950 text-xl hover:bg-red-600", "×");
     close.type = "button";
     close.setAttribute("aria-label", "Tutup");
     close.addEventListener("click", () => dialog.close());
