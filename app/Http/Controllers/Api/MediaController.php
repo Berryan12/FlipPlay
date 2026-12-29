@@ -8,12 +8,25 @@ use App\Http\Requests\UpdateMediaRequest;
 use App\Http\Resources\MediaResource;
 use App\Models\Media;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class MediaController extends Controller
 {
     public function index(Request $request)
     {
+        // Sinkronisasi Kitsu otomatis (maksimal sekali sehari), berjalan setelah
+        // respons terkirim. Tidak perlu menjalankan perintah manual di Railway.
+        if (! app()->runningUnitTests() && Cache::add('kitsu-sync', true, now()->addDay())) {
+            dispatch(function () {
+                set_time_limit(300);
+                Artisan::call('kitsu:sync');
+                Log::info(Artisan::output());
+            })->afterResponse();
+        }
+
         $media = Media::query()
             ->search($request->string('search')->toString())
             ->category($request->string('category')->toString())

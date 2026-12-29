@@ -32,9 +32,8 @@ class SyncKitsu extends Command
     public function handle(): int
     {
         // Kitsu hanya menyediakan anime dan manga (light novel = manga subtype novel).
-        $items = Media::where('source', 'Kitsu')
-            ->whereIn('category', ['Anime', 'Manga', 'Light Novel'])
-            ->get();
+        // Semua anime, manga, dan light novel, apa pun sumber lamanya.
+        $items = Media::whereIn('category', ['Anime', 'Manga', 'Light Novel'])->get();
         $failed = 0;
 
         foreach ($items as $media) {
@@ -123,7 +122,11 @@ class SyncKitsu extends Command
             // Kitsu memakai skala 0-100, FlipPlay memakai 0-10.
             'score' => isset($a['averageRating']) ? round($a['averageRating'] / 10, 1) : null,
             'year' => isset($a['startDate']) ? (int) substr($a['startDate'], 0, 4) : null,
-            'status' => ['finished' => 'Finished', 'current' => 'Ongoing'][$a['status'] ?? ''] ?? null,
+            // Kitsu tidak punya status "Hiatus", jadi status itu dipertahankan.
+            'status' => $media->status === 'Hiatus'
+                ? null
+                : ['finished' => 'Finished', 'current' => 'Ongoing'][$a['status'] ?? ''] ?? null,
+            'source' => 'Kitsu',
             'url' => isset($a['slug']) ? "https://kitsu.io/{$type}/{$a['slug']}" : null,
         ], fn ($value) => $value !== null));
     }
