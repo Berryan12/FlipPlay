@@ -19,7 +19,7 @@ class MediaController extends Controller
             ->category($request->string('category')->toString())
             ->withCount('users')
             ->latest()
-            ->paginate(12)
+            ->paginate(min(max($request->integer('per_page', 12), 1), 100))
             ->withQueryString();
 
         return MediaResource::collection($media);

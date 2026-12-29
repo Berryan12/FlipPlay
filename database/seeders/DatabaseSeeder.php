@@ -393,5 +393,10 @@ class DatabaseSeeder extends Seeder
         $user->mediaCollection()->syncWithoutDetaching(
             Media::whereIn('title', ["Frieren: Beyond Journey's End", 'Dandadan'])->pluck('id')
         );
+
+        // Ambil poster, rating, dll. dari Kitsu API (dilewati saat testing).
+        if (! app()->runningUnitTests()) {
+            $this->command?->call('kitsu:sync');
+        }
     }
 }
