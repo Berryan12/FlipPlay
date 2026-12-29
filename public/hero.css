@@ -15,3 +15,19 @@
   background: rgba(39, 39, 47, 0.9);
   border: 2px solid #c4ad92;
 }
+
+/* Layar lebar: teks di kiri supaya Zaku tetap kelihatan. */
+@media (min-width: 900px) {
+  .hero {
+    min-height: max(36rem, 90vh);
+    display: flex;
+    align-items: flex-end;
+    padding-bottom: 2rem;
+    background-position: center 34%;
+  }
+  .hero-box {
+    max-width: 30rem;
+    margin: 0 0 0 2%;
+    padding: 1.25rem;
+  }
+}
