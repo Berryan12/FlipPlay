@@ -1,21 +1,26 @@
-/* Banner: panel manga (images/zaku-panel.jpg) diberi warna abu-abu. */
+/* Banner: panel manga Zaku yang diburamkan (blur). */
 .hero {
-  background-color: #abb3b9;
-  background-image: url("images/zaku-panel.jpg");
-  background-size: cover;
-  background-position: center;
-  background-blend-mode: multiply;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
 }
-/* Kotak blur di tengah supaya teks tetap terbaca di atas gambar. */
+/* Gambar ditaruh di lapisan sendiri supaya yang blur hanya gambarnya, bukan teks. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: -24px; /* dilebihkan supaya tepi blur tidak kelihatan */
+  z-index: -1;
+  background:
+    linear-gradient(rgba(232, 227, 215, 0.6), rgba(232, 227, 215, 0.6)),
+    url("images/zaku-panel.jpg") center 34% / cover;
+  filter: blur(8px);
+}
 .hero-box {
-  max-width: 38rem;
+  max-width: 42rem;
   margin: 0 auto;
-  padding: 2rem 1.5rem;
-  border-radius: 1rem;
-  background: rgba(232, 227, 215, 0.65);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  text-shadow: 0 0 12px #e8e3d7, 0 0 4px #e8e3d7;
 }
+.hero-box a { text-shadow: none; }
 
 @media (min-width: 900px) {
   .hero {
@@ -23,6 +28,5 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background-position: center 34%;
   }
 }
