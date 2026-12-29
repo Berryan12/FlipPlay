@@ -48,7 +48,53 @@ async function fetchAllMedia() {
   if (selectedCategory !== "All") params.set("category", selectedCategory);
 
   const payload = await apiRequest(`/media?${params.toString()}`);
-  return payload.data || [];
+  const saved = payload.data || [];
+  if (!keyword) return saved;
+
+  // Saat mencari, tambahkan juga hasil dari Kitsu yang belum ada di database.
+  const normalize = text => String(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const known = new Set(saved.map(item => `${item.category}|${normalize(item.title)}`));
+  const fromKitsu = await searchKitsu(keyword).catch(error => {
+    console.warn("Kitsu search failed:", error.message);
+    return [];
+  });
+  return saved.concat(fromKitsu.filter(item => !known.has(`${item.category}|${normalize(item.title)}`)));
+}
+
+async function searchKitsu(keyword) {
+  // Kitsu hanya punya anime, manga, dan light novel.
+  if (!["All", "Anime", "Manga", "Light Novel"].includes(selectedCategory)) return [];
+  const types = selectedCategory === "All" ? ["anime", "manga"]
+    : [selectedCategory === "Anime" ? "anime" : "manga"];
+  const query = `filter%5Btext%5D=${encodeURIComponent(keyword)}&page%5Blimit%5D=12&include=categories`;
+
+  const results = await Promise.all(types.map(async type => {
+    const response = await fetch(`https://kitsu.io/api/edge/${type}?${query}`, {
+      headers: { Accept: "application/vnd.api+json" }
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+    const genreNames = new Map((payload.included || []).map(item => [item.id, item.attributes.title]));
+
+    return (payload.data || []).map(item => {
+      const data = item.attributes;
+      return {
+        id: null, // belum ada di database, jadi tidak bisa disimpan ke koleksi
+        title: data.canonicalTitle || "Untitled",
+        category: type === "anime" ? "Anime" : data.subtype === "novel" ? "Light Novel" : "Manga",
+        genres: (item.relationships?.categories?.data || [])
+          .map(ref => genreNames.get(ref.id)).filter(Boolean).slice(0, 3),
+        image: data.posterImage?.medium,
+        score: data.averageRating ? (data.averageRating / 10).toFixed(1) : null,
+        year: data.startDate?.slice(0, 4),
+        status: { finished: "Finished", current: "Ongoing" }[data.status] || data.status,
+        source: "Kitsu",
+        url: `https://kitsu.io/${type}/${data.slug}`
+      };
+    });
+  }));
+
+  return results.flat().filter(item => selectedCategory === "All" || item.category === selectedCategory);
 }
 
 function escapeHtml(value) {
@@ -97,7 +143,7 @@ function createCard(media) {
         <p class="mt-3 text-sm text-zinc-400">${escapeHtml(media.year || "Year unknown")} · ${escapeHtml(media.status || "Status unknown")}</p>
         <p class="mt-1 text-xs text-zinc-500">${escapeHtml(media.origin || "")} ${media.source ? "· " + escapeHtml(media.source) : ""}</p>
         ${sourceUrl ? `<a href="${sourceUrl}" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-sm font-semibold text-red-400 hover:text-red-300">View source →</a>` : ""}
-        <button type="button" data-save-id="${media.id}" ${!currentUser ? "disabled" : ""} class="mt-4 w-full rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50">${currentUser ? "Add to My Collection" : "Log in to save"}</button>
+        ${media.id ? `<button type="button" data-save-id="${media.id}" ${!currentUser ? "disabled" : ""} class="mt-4 w-full rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50">${currentUser ? "Add to My Collection" : "Log in to save"}</button>` : ""}
       </div>
     </article>`;
 }
@@ -115,25 +161,31 @@ function renderMedia() {
   const filtered = allMedia.filter(media => matchesAura(media, selectedAura));
   mediaGrid.innerHTML = filtered.map(createCard).join("");
   emptyState.classList.toggle("hidden", filtered.length !== 0);
-  resultCount.textContent = `Showing ${filtered.length} of ${allMedia.length} titles from Laravel API`;
+  resultCount.textContent = `Showing ${filtered.length} of ${allMedia.length} titles`;
 }
 
+let latestLoad = 0;
+
 async function loadAllMedia() {
+  const loadId = ++latestLoad;
   loadingState.classList.remove("hidden");
   errorState.classList.add("hidden");
   emptyState.classList.add("hidden");
   mediaGrid.innerHTML = "";
-  resultCount.textContent = "Loading catalog from Laravel API...";
+  resultCount.textContent = "Loading catalog...";
 
   try {
-    allMedia = await fetchAllMedia();
+    const items = await fetchAllMedia();
+    if (loadId !== latestLoad) return;
+    allMedia = items;
     renderMedia();
   } catch (error) {
+    if (loadId !== latestLoad) return;
     errorMessage.textContent = `${error.message}. Make sure Laravel is running and the database has been seeded.`;
     errorState.classList.remove("hidden");
     resultCount.textContent = "Could not load the catalog";
   } finally {
-    loadingState.classList.add("hidden");
+    if (loadId === latestLoad) loadingState.classList.add("hidden");
   }
 }
 
@@ -211,7 +263,11 @@ createMediaForm.addEventListener("submit", async event => {
   }
 });
 
-searchInput.addEventListener("input", loadAllMedia);
+let searchTimer;
+searchInput.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadAllMedia, 400);
+});
 categoryButtons.forEach(button => button.addEventListener("click", () => {
   selectedCategory = button.dataset.category;
   setActiveButton(categoryButtons, button);
